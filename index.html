@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AXIS — Personal Assistant</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #1a1a24;
+    --surface3: #22222f;
+    --border: rgba(255,255,255,0.07);
+    --accent: #7c6af7;
+    --accent2: #4fd1c7;
+    --accent3: #f7a76a;
+    --text: #e8e8f0;
+    --text-muted: #6b6b80;
+    --text-dim: #3a3a50;
+    --q1: #ef4444;
+    --q2: #7c6af7;
+    --q3: #f59e0b;
+    --q4: #3a3a50;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    height: 100vh;
+    display: grid;
+    grid-template-rows: 56px 1fr;
+    grid-template-columns: 250px 1fr 280px;
+    overflow: hidden;
+  }
+
+  /* HEADER */
+  header {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    padding: 0 20px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+    gap: 12px;
+  }
+  .logo { font-family: 'DM Serif Display', serif; font-size: 22px; letter-spacing: 0.08em; }
+  .logo span { color: var(--accent); }
+  .logo-sub { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--text-muted); }
+  .header-date { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--text-muted); margin-left: auto; }
+  .tts-row { display: flex; align-items: center; gap: 6px; cursor: pointer; padding: 4px 8px; border-radius: 6px; transition: all 0.15s; margin-left: 12px; }
+  .tts-row:hover { background: var(--surface2); }
+  .tts-label { font-size: 10px; font-family: 'DM Mono', monospace; color: var(--text-muted); }
+  .tts-row.on .tts-label { color: var(--accent2); }
+  .pip { width: 24px; height: 13px; background: var(--surface3); border-radius: 7px; position: relative; transition: background 0.2s; }
+  .tts-row.on .pip { background: var(--accent2); }
+  .pip::after { content:''; position:absolute; width:9px; height:9px; background:white; border-radius:50%; top:2px; left:2px; transition: transform 0.2s; }
+  .tts-row.on .pip::after { transform: translateX(11px); }
+  .status-dot { width:7px; height:7px; border-radius:50%; background:var(--accent2); box-shadow:0 0 8px var(--accent2); animation: pulse 2s infinite; margin-left: 4px; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  /* LEFT SIDEBAR */
+  .sidebar-left { border-right: 1px solid var(--border); background: var(--surface); display: flex; flex-direction: column; overflow: hidden; }
+  .s-section { padding: 14px 14px; border-bottom: 1px solid var(--border); }
+  .s-label { font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: 0.15em; color: var(--text-dim); text-transform: uppercase; margin-bottom: 8px; }
+  .nav-item { display: flex; align-items: center; gap: 9px; padding: 7px 9px; border-radius: 8px; cursor: pointer; font-size: 13px; color: var(--text-muted); transition: all 0.15s; margin-bottom: 2px; }
+  .nav-item:hover, .nav-item.active { background: var(--surface2); color: var(--text); }
+  .nav-item.active { color: var(--accent); }
+  .nav-icon { font-size: 14px; width: 18px; text-align: center; }
+  .badge { margin-left: auto; background: var(--surface3); color: var(--text-muted); font-size: 9px; font-family: 'DM Mono', monospace; padding: 1px 6px; border-radius: 20px; }
+  .badge.red { background: var(--q1); color: white; }
+  .badge.amber { background: var(--q3); color: white; }
+  .badge.purple { background: var(--accent); color: white; }
+  .conn-item { display: flex; align-items: center; gap: 9px; padding: 5px 9px; font-size: 12px; color: var(--text-muted); }
+  .conn-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent2); flex-shrink:0; }
+
+  /* reminders */
+  .rem-wrap { display: flex; gap: 6px; margin-top: 6px; }
+  .rem-input { flex:1; background: var(--surface2); border: 1px solid var(--border); border-radius: 7px; padding: 6px 9px; font-size: 12px; color: var(--text); font-family: 'DM Sans', sans-serif; outline: none; }
+  .rem-input:focus { border-color: var(--accent); }
+  .rem-input::placeholder { color: var(--text-dim); }
+  .btn-add { background: var(--accent); border: none; border-radius: 7px; color: white; font-size: 13px; padding: 0 10px; cursor: pointer; transition: opacity 0.15s; font-weight: 500; }
+  .btn-add:hover { opacity: 0.85; }
+  .rem-list { margin-top: 6px; display: flex; flex-direction: column; gap: 3px; max-height: 110px; overflow-y: auto; }
+  .rem-item { display: flex; align-items: center; gap: 7px; padding: 5px 8px; background: var(--surface2); border-radius: 6px; font-size: 11px; color: var(--text-muted); }
+  .rem-dot { width:5px; height:5px; border-radius:50%; background:var(--accent2); flex-shrink:0; }
+  .rem-del { margin-left:auto; cursor:pointer; opacity:0.35; font-size:12px; transition: all 0.15s; }
+  .rem-del:hover { opacity:1; color:var(--q1); }
+  .sidebar-fill { flex:1; overflow-y:auto; padding:14px; }
+
+  /* MAIN */
+  .main { display: flex; flex-direction: column; overflow: hidden; }
+  .tabs { display: flex; gap: 2px; padding: 12px 18px 0; border-bottom: 1px solid var(--border); }
+  .tab { font-size: 11px; font-family: 'DM Mono', monospace; letter-spacing: 0.05em; color: var(--text-muted); padding: 7px 14px; cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.15s; }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .tab-content { display: none; flex:1; overflow: hidden; flex-direction: column; }
+  .tab-content.active { display: flex; }
+
+  /* CHAT */
+  .chat-msgs { flex:1; overflow-y:auto; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+  .chat-msgs::-webkit-scrollbar { width: 3px; }
+  .chat-msgs::-webkit-scrollbar-thumb { background: var(--surface3); }
+  .msg { display: flex; gap: 10px; max-width: 88%; animation: fadeUp 0.25s ease; }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+  .msg.user { align-self: flex-end; flex-direction: row-reverse; }
+  .msg-av { width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:13px; flex-shrink:0; background:var(--surface2); border:1px solid var(--border); }
+  .msg.user .msg-av { background: var(--accent); border-color: var(--accent); }
+  .msg-bub { background: var(--surface); border: 1px solid var(--border); border-radius: 11px; padding: 9px 13px; font-size: 13px; line-height: 1.65; color: var(--text); }
+  .msg.user .msg-bub { background: var(--surface2); border-color: rgba(124,106,247,0.25); }
+  .msg-bub.loading { color: var(--text-muted); font-style: italic; }
+  .msg-time { font-family: 'DM Mono', monospace; font-size: 9px; color: var(--text-dim); margin-top: 3px; text-align: right; }
+  .loading-dots span { animation: blink 1.4s infinite both; }
+  .loading-dots span:nth-child(2) { animation-delay:.2s; }
+  .loading-dots span:nth-child(3) { animation-delay:.4s; }
+  @keyframes blink { 0%,80%,100%{opacity:0} 40%{opacity:1} }
+
+  .chat-footer { padding: 14px 18px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+  .voice-status { font-family:'DM Mono',monospace; font-size:10px; color:var(--q1); display:none; }
+  .voice-status.show { display:block; }
+  .input-row { display: flex; gap: 8px; align-items: flex-end; }
+  .chat-input { flex:1; background:var(--surface); border:1px solid var(--border); border-radius:9px; padding:9px 13px; font-size:13px; color:var(--text); font-family:'DM Sans',sans-serif; resize:none; outline:none; max-height:100px; min-height:40px; transition:border-color 0.15s; line-height:1.5; }
+  .chat-input:focus { border-color: var(--accent); }
+  .chat-input::placeholder { color: var(--text-dim); }
+  .btn-voice { width:40px; height:40px; border-radius:9px; border:1px solid var(--border); background:var(--surface); color:var(--text-muted); font-size:16px; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:all 0.15s; flex-shrink:0; }
+  .btn-voice:hover { border-color: var(--accent2); color: var(--accent2); }
+  .btn-voice.rec { background:rgba(239,68,68,0.12); border-color:var(--q1); color:var(--q1); animation:pRed 1s infinite; }
+  @keyframes pRed { 0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,0.4)} 50%{box-shadow:0 0 0 5px rgba(239,68,68,0)} }
+  .btn-send { width:40px; height:40px; border-radius:9px; border:none; background:var(--accent); color:white; font-size:15px; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:opacity 0.15s; flex-shrink:0; }
+  .btn-send:hover { opacity:0.85; }
+  .btn-send:disabled { opacity:0.35; cursor:not-allowed; }
+
+  /* MATRIX */
+  .matrix-wrap { flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; }
+  .matrix-axis-row { display:flex; justify-content:space-between; font-family:'DM Mono',monospace; font-size:9px; color:var(--text-dim); letter-spacing:0.1em; text-transform:uppercase; margin-bottom:8px; }
+  .matrix-grid { display:grid; grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr; gap:10px; flex:1; min-height:380px; }
+  .quad { border-radius:var(--radius); border:1px solid var(--border); padding:12px; display:flex; flex-direction:column; gap:6px; overflow:hidden; position:relative; }
+  .quad::before { content:''; position:absolute; inset:0; border-radius:var(--radius); opacity:0.04; pointer-events:none; }
+  .q1::before { background:var(--q1); }
+  .q2::before { background:var(--q2); }
+  .q3::before { background:var(--q3); }
+  .q4::before { background:var(--text-dim); }
+  .q-hd { display:flex; align-items:center; gap:7px; margin-bottom:2px; }
+  .q-dot { width:7px; height:7px; border-radius:50%; flex-shrink:0; }
+  .q-title { font-family:'DM Mono',monospace; font-size:9px; letter-spacing:0.1em; text-transform:uppercase; color:var(--text-muted); }
+  .q-act { margin-left:auto; font-family:'DM Serif Display',serif; font-size:11px; color:var(--text-dim); font-style:italic; }
+  .task-item { background:var(--surface2); border:1px solid var(--border); border-radius:7px; padding:7px 9px; font-size:12px; color:var(--text); display:flex; align-items:flex-start; gap:7px; transition:all 0.15s; }
+  .task-item:hover { border-color:rgba(255,255,255,0.12); background:var(--surface3); }
+  .t-chk { width:13px; height:13px; border-radius:3px; border:1px solid var(--text-dim); flex-shrink:0; margin-top:1px; cursor:pointer; transition:all 0.15s; display:flex; align-items:center; justify-content:center; font-size:8px; }
+  .t-chk:hover { border-color:var(--accent2); }
+  .task-item.done .t-chk { background:var(--accent2); border-color:var(--accent2); }
+  .task-item.done .t-txt { text-decoration:line-through; color:var(--text-dim); }
+  .t-body { flex:1; }
+  .t-txt { line-height:1.4; }
+  .t-due { font-family:'DM Mono',monospace; font-size:9px; color:var(--text-dim); margin-top:2px; }
+  .t-del { opacity:0; font-size:11px; cursor:pointer; color:var(--text-dim); transition:all 0.15s; margin-top:1px; }
+  .task-item:hover .t-del { opacity:1; }
+  .t-del:hover { color:var(--q1); }
+  .q-empty { font-size:11px; color:var(--text-dim); font-style:italic; text-align:center; padding:10px 0; font-family:'DM Serif Display',serif; }
+
+  /* BRIEFING */
+  .brief-wrap { flex:1; overflow-y:auto; padding:16px; }
+  .btn-brief { background:var(--surface2); border:1px solid var(--border); border-radius:9px; color:var(--text); font-size:12px; font-family:'DM Sans',sans-serif; padding:10px 16px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:14px; width:100%; transition:all 0.15s; }
+  .btn-brief:hover { border-color:var(--accent); color:var(--accent); }
+  .btn-brief:disabled { opacity:0.45; cursor:not-allowed; }
+  .b-section { margin-bottom:16px; }
+  .b-title { font-family:'DM Mono',monospace; font-size:9px; letter-spacing:0.15em; text-transform:uppercase; color:var(--text-dim); margin-bottom:8px; display:flex; align-items:center; gap:8px; }
+  .b-title::after { content:''; flex:1; height:1px; background:var(--border); }
+  .b-card { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:10px 12px; margin-bottom:5px; font-size:12px; line-height:1.65; }
+
+  /* RIGHT SIDEBAR */
+  .sidebar-right { border-left:1px solid var(--border); background:var(--surface); display:flex; flex-direction:column; overflow:hidden; }
+  .sr-hd { padding:14px 14px 10px; border-bottom:1px solid var(--border); }
+  .sr-label { font-family:'DM Mono',monospace; font-size:9px; letter-spacing:0.15em; text-transform:uppercase; color:var(--text-dim); margin-bottom:8px; }
+  .events-list { flex:1; overflow-y:auto; padding:8px 14px; }
+  .ev-item { display:flex; gap:9px; padding:7px 0; border-bottom:1px solid var(--border); font-size:12px; align-items:flex-start; }
+  .ev-item:last-child { border-bottom:none; }
+  .ev-dot { width:5px; height:5px; border-radius:50%; background:var(--accent); flex-shrink:0; margin-top:4px; }
+  .ev-time { font-family:'DM Mono',monospace; font-size:10px; color:var(--text-muted); width:36px; flex-shrink:0; margin-top:1px; }
+  .ev-title { color:var(--text); line-height:1.4; }
+  .qa-section { padding:10px 14px; border-top:1px solid var(--border); }
+  .qa-btn { background:var(--surface2); border:1px solid var(--border); border-radius:7px; padding:7px 10px; font-size:11px; color:var(--text-muted); cursor:pointer; text-align:left; font-family:'DM Sans',sans-serif; transition:all 0.15s; display:flex; align-items:center; gap:7px; width:100%; margin-bottom:4px; }
+  .qa-btn:hover { color:var(--text); border-color:rgba(255,255,255,0.12); background:var(--surface3); }
+
+  ::-webkit-scrollbar { width:3px; }
+  ::-webkit-scrollbar-track { background:transparent; }
+  ::-webkit-scrollbar-thumb { background:var(--surface3); border-radius:2px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">AX<span>I</span>S</div>
+  <div class="logo-sub">personal intelligence</div>
+  <div class="tts-row on" id="ttsToggle" onclick="toggleTTS()">
+    <div class="pip"></div>
+    <span class="tts-label">voice</span>
+  </div>
+  <div class="header-date" id="hDate"></div>
+  <div class="status-dot"></div>
+</header>
+
+<!-- LEFT SIDEBAR -->
+<aside class="sidebar-left">
+  <div class="s-section">
+    <div class="s-label">Views</div>
+    <div class="nav-item active" onclick="switchTab('chat')"><span class="nav-icon">💬</span>Assistant<span class="badge purple" id="badge-chat">AI</span></div>
+    <div class="nav-item" onclick="switchTab('matrix')"><span class="nav-icon">⊞</span>Task Matrix<span class="badge" id="badge-matrix">0</span></div>
+    <div class="nav-item" onclick="switchTab('briefing')"><span class="nav-icon">📋</span>Daily Briefing</div>
+  </div>
+
+  <div class="s-section">
+    <div class="s-label">Quick Reminder</div>
+    <div class="rem-wrap">
+      <input class="rem-input" id="remInput" placeholder="Add reminder…" onkeydown="if(event.key==='Enter')addReminder()">
+      <button class="btn-add" onclick="addReminder()">+</button>
+    </div>
+    <div class="rem-list" id="remList"></div>
+  </div>
+
+  <div class="sidebar-fill">
+    <div class="s-label">Connected</div>
+    <div class="conn-item"><div class="conn-dot"></div>Gmail</div>
+    <div class="conn-item"><div class="conn-dot"></div>Google Calendar</div>
+    <div class="conn-item"><div class="conn-dot"></div>monday.com</div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+  <div class="tabs">
+    <div class="tab active" id="tab-chat" onclick="switchTab('chat')">Chat</div>
+    <div class="tab" id="tab-matrix" onclick="switchTab('matrix')">Eisenhower Matrix</div>
+    <div class="tab" id="tab-briefing" onclick="switchTab('briefing')">Briefing</div>
+  </div>
+
+  <!-- CHAT -->
+  <div class="tab-content active" id="content-chat">
+    <div class="chat-msgs" id="chatMsgs">
+      <div class="msg">
+        <div class="msg-av">🤖</div>
+        <div>
+          <div class="msg-bub">
+            Good <span id="tod"></span>! I'm <strong>AXIS</strong> — your personal assistant.<br><br>
+            I'm connected to your <strong>Gmail</strong>, <strong>Google Calendar</strong>, and <strong>monday.com</strong>. I can:<br><br>
+            • <strong>Brief you daily</strong> — all emails, events &amp; open tasks<br>
+            • <strong>Create tasks</strong> categorized on the Eisenhower Matrix<br>
+            • <strong>Draft emails</strong>, schedule meetings, set reminders<br>
+            • <strong>Delegate &amp; track</strong> work across your tools<br><br>
+            Try: <em>"Give me my daily briefing"</em> or <em>"Add task: finish Q2 report — urgent and important"</em>
+          </div>
+          <div class="msg-time" id="initTime"></div>
+        </div>
+      </div>
+    </div>
+    <div class="chat-footer">
+      <div class="voice-status" id="vStatus">🎙 Listening…</div>
+      <div class="input-row">
+        <button class="btn-voice" id="vBtn" onclick="toggleVoice()" title="Voice input">🎤</button>
+        <textarea class="chat-input" id="chatInput" placeholder="Ask anything, create tasks, request briefings…" rows="1"
+          onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+        <button class="btn-send" id="sendBtn" onclick="sendMessage()">→</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MATRIX -->
+  <div class="tab-content" id="content-matrix">
+    <div class="matrix-wrap">
+      <div class="matrix-axis-row">
+        <span>← Not Urgent &nbsp;&nbsp;&nbsp; Urgent →</span>
+        <span>↑ Important &nbsp; Not Important ↓</span>
+      </div>
+      <div class="matrix-grid">
+        <div class="quad q1">
+          <div class="q-hd"><div class="q-dot" style="background:var(--q1)"></div><div class="q-title">Urgent + Important</div><div class="q-act">Do First</div></div>
+          <div id="tl-q1"></div><div class="q-empty" id="te-q1">Nothing critical — nice work.</div>
+        </div>
+        <div class="quad q2">
+          <div class="q-hd"><div class="q-dot" style="background:var(--q2)"></div><div class="q-title">Not Urgent + Important</div><div class="q-act">Schedule</div></div>
+          <div id="tl-q2"></div><div class="q-empty" id="te-q2">Your strategic work lives here.</div>
+        </div>
+        <div class="quad q3">
+          <div class="q-hd"><div class="q-dot" style="background:var(--q3)"></div><div class="q-title">Urgent + Not Important</div><div class="q-act">Delegate</div></div>
+          <div id="tl-q3"></div><div class="q-empty" id="te-q3">Delegate or minimise these.</div>
+        </div>
+        <div class="quad q4">
+          <div class="q-hd"><div class="q-dot" style="background:var(--text-dim)"></div><div class="q-title">Not Urgent + Not Important</div><div class="q-act">Eliminate</div></div>
+          <div id="tl-q4"></div><div class="q-empty" id="te-q4">Eliminate or defer.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BRIEFING -->
+  <div class="tab-content" id="content-briefing">
+    <div class="brief-wrap">
+      <button class="btn-brief" id="briefBtn" onclick="runBriefing()">✦ Generate Daily Briefing</button>
+      <div id="briefContent"></div>
+    </div>
+  </div>
+</main>
+
+<!-- RIGHT SIDEBAR -->
+<aside class="sidebar-right">
+  <div class="sr-hd">
+    <div class="sr-label">Today's Calendar</div>
+  </div>
+  <div class="events-list" id="eventsList">
+    <div style="font-size:11px;color:var(--text-dim);font-style:italic;padding:8px 0;font-family:'DM Serif Display',serif;">
+      Ask "what's on my calendar today?" to load
+    </div>
+  </div>
+  <div class="qa-section">
+    <div class="sr-label" style="margin-bottom:6px;">Quick Actions</div>
+    <button class="qa-btn" onclick="qa('Give me my full daily briefing')">📋 Daily briefing</button>
+    <button class="qa-btn" onclick="qa('Check my unread emails')">📧 Unread emails</button>
+    <button class="qa-btn" onclick="qa('What tasks are overdue on my monday.com boards?')">⚠️ Overdue tasks</button>
+    <button class="qa-btn" onclick="qa('What meetings do I have this week?')">📅 This week</button>
+    <button class="qa-btn" onclick="switchTab('matrix')">⊞ View task matrix</button>
+  </div>
+</aside>
+
+<script>
+// ── STATE ──
+let tasks = [];
+let reminders = [];
+let ttsOn = true;
+let recording = false;
+let recog = null;
+let history = [];
+
+try { tasks = JSON.parse(localStorage.getItem('axis-tasks') || '[]'); } catch(e) {}
+try { reminders = JSON.parse(localStorage.getItem('axis-reminders') || '[]'); } catch(e) {}
+
+const MCP = [
+  { type:"url", url:"https://gmail.mcp.claude.com/mcp", name:"gmail-mcp" },
+  { type:"url", url:"https://gcal.mcp.claude.com/mcp", name:"gcal-mcp" },
+  { type:"url", url:"https://mcp.monday.com/mcp", name:"monday-mcp" }
+];
+
+const SYS = `You are AXIS, a sharp, efficient personal assistant with access to the user's Gmail, Google Calendar, and monday.com via MCP tools.
+
+TASK CREATION — when asked to create a task, classify it into one of four Eisenhower quadrants and emit exactly this tag on its own line:
+[TASK:Q1:description:due] — Urgent + Important (deadlines, crises)
+[TASK:Q2:description:due] — Not Urgent + Important (strategic, growth)
+[TASK:Q3:description:due] — Urgent + Not Important (interruptions, some emails)
+[TASK:Q4:description:due] — Not Urgent + Not Important (trivial, time-wasters)
+If quadrant is ambiguous, ask: "Is this time-sensitive?" and "Does this have significant consequences?"
+The "due" field can be empty. Always explain the quadrant choice briefly.
+
+REMINDERS — when the user asks to set a reminder, also emit: [REMINDER:reminder text]
+
+DAILY BRIEFING — when asked, use ALL MCP tools to fetch:
+1. Recent/unread Gmail (last 24h, flag important ones)
+2. Google Calendar events today + next 7 days
+3. All open monday.com tasks across boards
+Then present a clean structured summary with bold section headings.
+
+DELEGATION — when the user says "delegate", "draft a reply", or "create a meeting", use the appropriate MCP tool and confirm the action taken.
+
+TONE: Direct, warm, efficient. No fluff. Complete the requested action, then confirm briefly.`;
+
+// ── INIT ──
+window.onload = () => {
+  const now = new Date();
+  document.getElementById('hDate').textContent = now.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+  document.getElementById('initTime').textContent = now.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});
+  const h = now.getHours();
+  document.getElementById('tod').textContent = h<12?'morning':h<17?'afternoon':'evening';
+  renderTasks(); renderReminders(); initSpeech();
+};
+
+// ── TABS ──
+function switchTab(t) {
+  ['chat','matrix','briefing'].forEach(id => {
+    document.getElementById('content-'+id).classList.toggle('active', id===t);
+    document.getElementById('tab-'+id).classList.toggle('active', id===t);
+  });
+}
+
+// ── CHAT ──
+function autoResize(el) { el.style.height='auto'; el.style.height=Math.min(el.scrollHeight,100)+'px'; }
+function handleKey(e) { if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage();} }
+function qa(text) { document.getElementById('chatInput').value=text; switchTab('chat'); sendMessage(); }
+
+function addMsg(text, isUser, isLoading=false) {
+  const wrap = document.getElementById('chatMsgs');
+  const now = new Date().toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});
+  const div = document.createElement('div');
+  div.className = 'msg' + (isUser?' user':'');
+  if(isLoading) div.id='loading-msg';
+  const bub = isLoading
+    ? `<div class="msg-bub loading">Thinking<span class="loading-dots"><span>.</span><span>.</span><span>.</span></span></div>`
+    : `<div class="msg-bub">${isUser?esc(text):fmt(text)}</div><div class="msg-time">${now}</div>`;
+  div.innerHTML = `<div class="msg-av">${isUser?'👤':'🤖'}</div><div>${bub}</div>`;
+  wrap.appendChild(div);
+  wrap.scrollTop = wrap.scrollHeight;
+  return div;
+}
+
+function fmt(t) {
+  return esc(t)
+    .replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')
+    .replace(/\*(.*?)\*/g,'<em>$1</em>')
+    .replace(/\n/g,'<br>');
+}
+function esc(t) { return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+async function sendMessage() {
+  const inp = document.getElementById('chatInput');
+  const text = inp.value.trim();
+  if(!text) return;
+  inp.value=''; inp.style.height='auto';
+  document.getElementById('sendBtn').disabled=true;
+  addMsg(text, true);
+  history.push({role:'user',content:text});
+  const loadEl = addMsg('',false,true);
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:1000,
+        system:SYS,
+        messages:history,
+        mcp_servers:MCP
+      })
+    });
+    const data = await res.json();
+    let reply = '';
+    if(data.content) reply = data.content.filter(b=>b.type==='text').map(b=>b.text).join('\n');
+    else if(data.error) reply = '⚠️ '+data.error.message;
+
+    loadEl.remove();
+    history.push({role:'assistant',content:reply});
+
+    // parse task tag
+    const tm = reply.match(/\[TASK:(Q[1-4]):([^:\]]+):([^\]]*)\]/);
+    if(tm) { addTask(tm[2].trim(),tm[1],tm[3].trim()); reply=reply.replace(tm[0],'').trim(); }
+
+    // parse reminder tag
+    const rm = reply.match(/\[REMINDER:([^\]]+)\]/);
+    if(rm) { addReminderDirect(rm[1].trim()); reply=reply.replace(rm[0],'').trim(); }
+
+    // try to parse calendar events from text
+    if(/meeting|calendar|event|schedule/i.test(reply)) tryParseEvents(reply);
+
+    addMsg(reply, false);
+    if(ttsOn && reply && !reply.startsWith('⚠️')) speak(reply);
+
+  } catch(err) {
+    loadEl.remove();
+    addMsg('⚠️ Connection error: '+err.message+'. Ensure MCP connectors are enabled in Claude settings.',false);
+  }
+  document.getElementById('sendBtn').disabled=false;
+}
+
+// ── BRIEFING ──
+async function runBriefing() {
+  const btn = document.getElementById('briefBtn');
+  btn.disabled=true; btn.textContent='⏳ Fetching briefing…';
+  document.getElementById('briefContent').innerHTML='';
+  const prompt = `Generate my complete daily briefing now. Use all MCP tools:
+1. Gmail: fetch unread emails from last 24 hours
+2. Google Calendar: fetch today's events plus the next 7 days
+3. monday.com: fetch all open tasks across all my boards
+Present a clean summary with clear bold section headings for each area.`;
+  history.push({role:'user',content:prompt});
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,system:SYS,messages:history,mcp_servers:MCP})
+    });
+    const data = await res.json();
+    let reply = data.content?.filter(b=>b.type==='text').map(b=>b.text).join('\n')||'⚠️ Could not generate briefing.';
+    history.push({role:'assistant',content:reply});
+    document.getElementById('briefContent').innerHTML = renderBriefing(reply);
+    if(ttsOn) speak(reply.slice(0,500));
+  } catch(err) {
+    document.getElementById('briefContent').innerHTML=`<div class="b-card" style="color:var(--q1)">⚠️ ${esc(err.message)}</div>`;
+  }
+  btn.disabled=false; btn.textContent='↻ Refresh Briefing';
+}
+
+function renderBriefing(text) {
+  const lines = text.split('\n').filter(l=>l.trim());
+  let html='', inSec=false;
+  for(const line of lines){
+    const isHead = /^#+\s/.test(line)||/^(📧|📅|✅|⚠️|##|\*\*[A-Z])/i.test(line);
+    if(isHead){
+      if(inSec) html+='</div>';
+      const title=line.replace(/^#+\s*/,'').replace(/\*\*/g,'').replace(/^(📧|📅|✅|⚠️)\s*/,'$1 ');
+      html+=`<div class="b-section"><div class="b-title">${esc(title)}</div>`;
+      inSec=true;
+    } else {
+      html+=`<div class="b-card">${fmt(line)}</div>`;
+    }
+  }
+  if(inSec) html+='</div>';
+  return html||`<div class="b-section"><div class="b-card">${fmt(text)}</div></div>`;
+}
+
+// ── TASKS ──
+function addTask(text,q,due){
+  tasks.push({id:Date.now(),text,q:q||'Q2',due,done:false});
+  localStorage.setItem('axis-tasks',JSON.stringify(tasks));
+  renderTasks(); updateBadge();
+}
+function toggleTask(id){
+  const t=tasks.find(t=>t.id===id);
+  if(t){t.done=!t.done;localStorage.setItem('axis-tasks',JSON.stringify(tasks));renderTasks();updateBadge();}
+}
+function delTask(id){
+  tasks=tasks.filter(t=>t.id!==id);
+  localStorage.setItem('axis-tasks',JSON.stringify(tasks));
+  renderTasks(); updateBadge();
+}
+function renderTasks(){
+  ['q1','q2','q3','q4'].forEach(q=>{
+    const list=document.getElementById('tl-'+q);
+    const empty=document.getElementById('te-'+q);
+    const qt=tasks.filter(t=>t.q.toLowerCase()===q);
+    list.innerHTML='';
+    empty.style.display=qt.length?'none':'block';
+    qt.forEach(t=>{
+      const d=document.createElement('div');
+      d.className='task-item'+(t.done?' done':'');
+      d.innerHTML=`<div class="t-chk" onclick="toggleTask(${t.id})">${t.done?'✓':''}</div>
+        <div class="t-body"><div class="t-txt">${esc(t.text)}</div>${t.due?`<div class="t-due">📅 ${esc(t.due)}</div>`:''}</div>
+        <span class="t-del" onclick="delTask(${t.id})">✕</span>`;
+      list.appendChild(d);
+    });
+  });
+}
+function updateBadge(){
+  const open=tasks.filter(t=>!t.done).length;
+  const b=document.getElementById('badge-matrix');
+  b.textContent=open;
+  b.className=open>3?'badge red':open>0?'badge amber':'badge';
+}
+
+// ── REMINDERS ──
+function addReminder(){
+  const inp=document.getElementById('remInput');
+  const t=inp.value.trim(); if(!t) return;
+  addReminderDirect(t); inp.value='';
+}
+function addReminderDirect(text){
+  reminders.unshift({id:Date.now(),text});
+  if(reminders.length>12) reminders.pop();
+  localStorage.setItem('axis-reminders',JSON.stringify(reminders));
+  renderReminders();
+}
+function delReminder(id){
+  reminders=reminders.filter(r=>r.id!==id);
+  localStorage.setItem('axis-reminders',JSON.stringify(reminders));
+  renderReminders();
+}
+function renderReminders(){
+  const list=document.getElementById('remList');
+  list.innerHTML=reminders.map(r=>`
+    <div class="rem-item">
+      <div class="rem-dot"></div>
+      <span style="flex:1">${esc(r.text)}</span>
+      <span class="rem-del" onclick="delReminder(${r.id})">✕</span>
+    </div>`).join('');
+}
+
+// ── VOICE ──
+let speechSupported = false;
+
+function initSpeech(){
+  const vBtn = document.getElementById('vBtn');
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  if(!SR){
+    vBtn.title='Speech recognition not supported — use Chrome or Edge';
+    vBtn.style.opacity='0.3';
+    vBtn.style.cursor='not-allowed';
+    setVoiceStatus('⚠️ Voice not supported in this browser. Please use Chrome or Edge.', true);
+    return;
+  }
+
+  speechSupported = true;
+  recog = new SR();
+  recog.continuous = false;
+  recog.interimResults = true;
+  recog.lang = 'en-US';
+  recog.maxAlternatives = 1;
+
+  recog.onstart = () => {
+    recording = true;
+    document.getElementById('vBtn').classList.add('rec');
+    setVoiceStatus('🎙 Listening… speak now', true);
+  };
+
+  recog.onspeechstart = () => {
+    setVoiceStatus('🎙 Hearing you…', true);
+  };
+
+  recog.onresult = e => {
+    let interim = '';
+    let final = '';
+    for(let i = e.resultIndex; i < e.results.length; i++){
+      if(e.results[i].isFinal) final += e.results[i][0].transcript;
+      else interim += e.results[i][0].transcript;
+    }
+    if(interim) setVoiceStatus('🎙 "' + interim + '"', true);
+    if(final){
+      document.getElementById('chatInput').value = final;
+      autoResize(document.getElementById('chatInput'));
+      setVoiceStatus('✓ Got it: "' + final.slice(0,40) + (final.length>40?'…':'') + '"', true);
+      stopRec();
+      setTimeout(sendMessage, 300);
+    }
+  };
+
+  recog.onerror = e => {
+    stopRec();
+    const msgs = {
+      'not-allowed': '🚫 Microphone access denied. Click the 🔒 icon in your browser address bar and allow microphone.',
+      'no-speech':   '🔇 No speech detected. Try again.',
+      'network':     '🌐 Network error during speech recognition.',
+      'aborted':     '✕ Cancelled.',
+      'audio-capture': '🎤 No microphone found. Check your device settings.',
+    };
+    setVoiceStatus(msgs[e.error] || ('⚠️ Error: ' + e.error), true);
+    // keep status visible longer for errors
+    setTimeout(()=>setVoiceStatus('', false), 5000);
+  };
+
+  recog.onnomatch = () => {
+    stopRec();
+    setVoiceStatus('🔇 Could not understand. Try speaking more clearly.', true);
+    setTimeout(()=>setVoiceStatus('', false), 3000);
+  };
+
+  recog.onend = () => stopRec();
+}
+
+function setVoiceStatus(msg, show){
+  const el = document.getElementById('vStatus');
+  el.textContent = msg;
+  el.classList.toggle('show', show);
+}
+
+function toggleVoice(){
+  if(!speechSupported){
+    setVoiceStatus('⚠️ Voice unavailable — see above for details.', true);
+    setTimeout(()=>setVoiceStatus('',false), 4000);
+    return;
+  }
+  recording ? stopRec() : startRec();
+}
+
+function startRec(){
+  if(!recog || recording) return;
+  try {
+    recog.start();
+  } catch(e){
+    setVoiceStatus('⚠️ Could not start microphone: ' + e.message, true);
+  }
+}
+
+function stopRec(){
+  recording = false;
+  try{ if(recog) recog.stop(); }catch(e){}
+  document.getElementById('vBtn').classList.remove('rec');
+  // only clear status if it's still the "listening" message
+  const el = document.getElementById('vStatus');
+  if(el.textContent.includes('Listening') || el.textContent.includes('Hearing')){
+    setVoiceStatus('', false);
+  }
+}
+function toggleTTS(){
+  ttsOn=!ttsOn;
+  document.getElementById('ttsToggle').classList.toggle('on',ttsOn);
+  if(!ttsOn) speechSynthesis.cancel();
+}
+function speak(text){
+  if(!ttsOn||!text) return;
+  speechSynthesis.cancel();
+  const clean=text.replace(/\*\*/g,'').replace(/\*/g,'').replace(/\[.*?\]/g,'').replace(/<[^>]+>/g,'').slice(0,400);
+  const u=new SpeechSynthesisUtterance(clean);
+  u.rate=1.05; u.pitch=1;
+  speechSynthesis.speak(u);
+}
+
+// try to extract event times from assistant reply and show in sidebar
+function tryParseEvents(text){
+  const lines=text.split('\n').filter(l=>/\d{1,2}:\d{2}|\d{1,2}\s*(am|pm)/i.test(l));
+  if(!lines.length) return;
+  document.getElementById('eventsList').innerHTML=lines.slice(0,8).map(l=>{
+    const c=l.replace(/^[-*•]\s*/,'').replace(/\*\*/g,'');
+    const tm=c.match(/\d{1,2}:\d{2}\s*(am|pm)?|\d{1,2}\s*(am|pm)/i);
+    const time=tm?tm[0]:'—';
+    const title=c.replace(time,'').replace(/^[-:,]\s*/,'').trim().slice(0,36);
+    return `<div class="ev-item"><div class="ev-dot"></div><div class="ev-time">${esc(time)}</div><div class="ev-title">${esc(title)}</div></div>`;
+  }).join('');
+}
+</script>
+</body>
+</html>
